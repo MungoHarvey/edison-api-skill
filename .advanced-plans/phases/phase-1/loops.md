@@ -433,11 +433,12 @@ task_name: "async_batch.py adopts contract JSON"
 wave: 3
 max_iterations: 3
 on_max_iterations: escalate
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "async_batch.py: results_to_json (maps result dicts through to_json, uses per-row task_id; error_json for missing response) + --json flag; .env swapped for env_loader. 101 tests pass (2 new)."
   failed: ""
-  needed: ""
+  needed: "Loop 007 (benchmark) — CREDITS: add --latency mode to evaluate_skills.py, run live, write measured EXPECTED/MAX back into edison_contract.py. Then Loop 008 docs."
 
 todos:
   - id: "loop-006-1"

@@ -1,15 +1,15 @@
 {
-  "loop_name": "ralph-loop-004",
+  "loop_name": "ralph-loop-006",
   "loop_file": ".advanced-plans/phases/phase-1/loops.md",
   "status": "completed",
-  "todos_count": 4,
-  "todos_done": 4,
+  "todos_count": 3,
+  "todos_done": 3,
   "todos_failed": 0,
   "executed_by": "main-session (inline)",
-  "tests": "95 passed; total cov 92.66%",
+  "tests": "101 passed; total cov 92.66%",
   "handoff": {
-    "done": "literature_search.py wired (--submit/--poll/--json, env_loader, contract helpers); blocking default preserved; 95 tests pass.",
+    "done": "async_batch.py: results_to_json + --json; env_loader swap. 101 tests pass.",
     "failed": "",
-    "needed": "Loop 005 mirrors with SKILL=precedent + dedupe_verdict + --verbose."
+    "needed": "Loop 007 benchmark spends CREDITS (paused for user confirmation). Then Loop 008 docs."
   }
 }
