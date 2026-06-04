@@ -346,11 +346,12 @@ task_name: "Wire precedent_search.py (async + json + Yes-dedup + --verbose)"
 wave: 3
 max_iterations: 3
 on_max_iterations: escalate
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "precedent_search.py wired (--submit/--poll/--json/--verbose; env_loader; contract helpers; group made non-required so --poll works alone). dedupe_verdict added + applied in render_result. 99 tests pass (4 new)."
   failed: ""
-  needed: ""
+  needed: "Loop 006 (async_batch): add results_to_json + --json, swap .env for env_loader."
 
 todos:
   - id: "loop-005-1"
