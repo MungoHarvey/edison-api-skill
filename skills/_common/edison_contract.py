@@ -43,10 +43,12 @@ EXIT_CODES = {
     Status.ERROR: 1,
 }
 
-# Seeded from the 2026-06-03 live test (precedent ~790s, n=1). literature unmeasured —
-# conservative. Loop 007 (benchmark) replaces these with measured medians/maxes.
-EXPECTED_SECONDS = {"literature": 180, "precedent": 800}
-MAX_SECONDS = {"literature": 1500, "precedent": 1500}
+# Measured 2026-06-04 (benchmark_latency.py, n=1/skill, high variance). Targets the
+# DEFAULT max_steps=100 the agent submits at:
+#   precedent  579s@60steps / 790s@100steps  -> expected 800, max 1200
+#   literature 432s@60steps (100 extrapolated) -> expected 500, max 1000
+EXPECTED_SECONDS = {"literature": 500, "precedent": 800}
+MAX_SECONDS = {"literature": 1000, "precedent": 1200}
 
 _TERMINAL_SUCCESS = {"success"}
 _TERMINAL_FAIL = {"failed", "error"}

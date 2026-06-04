@@ -107,6 +107,6 @@ def test_emit_and_exit_uses_status_exit_code(capsys):
 
 def test_seed_constants_present():
     assert EXPECTED_SECONDS["precedent"] == 800
-    assert EXPECTED_SECONDS["literature"] == 180
-    assert MAX_SECONDS["precedent"] == 1500
-    assert MAX_SECONDS["literature"] == 1500
+    assert EXPECTED_SECONDS["literature"] == 500
+    assert MAX_SECONDS["precedent"] == 1200
+    assert MAX_SECONDS["literature"] == 1000

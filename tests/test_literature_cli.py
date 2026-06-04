@@ -15,7 +15,7 @@ def test_run_submit_emits_submitted_json():
     assert payload["status"] == "submitted"
     assert payload["task_id"] == "sync-task-1"
     assert payload["skill"] == "literature"
-    assert payload["expected_seconds"] == 180
+    assert payload["expected_seconds"] == 500
 
 
 def test_run_poll_emits_contract_json():

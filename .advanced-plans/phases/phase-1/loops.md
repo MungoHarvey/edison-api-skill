@@ -511,11 +511,12 @@ task_name: "Latency benchmark + seed real numbers"
 wave: 4
 max_iterations: 2
 on_max_iterations: checkpoint
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "benchmark_latency.py created + run live (concurrent submit+poll). Measured @max_steps=60: literature 432s, precedent 579s; submit ~1.5s both. (precedent 790s@100 from prior full run.) Constants updated: literature 500/1000, precedent 800/1200. results/skill_latency.{md,jsonl} written. 101 tests pass."
   failed: ""
-  needed: ""
+  needed: "Loop 008 docs: write measured times into both SKILL.md Agent Contract blocks (submit ~1.5s; literature ~7min, precedent ~10-13min, scales with max_steps) + CLAUDE.md exit-code table 0/1/2/3/4 + async --submit/--poll usage + venv fast-path."
 
 todos:
   - id: "loop-007-1"
