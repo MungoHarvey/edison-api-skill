@@ -30,6 +30,32 @@
 
 **Depends on:** Nothing.
 
+## Investigate where total_cost / total_queries get populated
+
+**What:** The `PQATaskResponse` exposes `total_cost` and `total_queries` fields, but both
+returned `None` for a completed PRECEDENT task (`job-futurehouse-paperqa3-precedent`,
+2026-06-03 live test). Determine which job types/endpoints populate them, or whether a
+separate billing/usage call is required.
+
+**Why:** Per-query cost visibility is high-value for the agent contract — an agent (and its
+user) should be able to see what a 13-minute query cost. The 2026-06-03 agent-contract spec
+(`docs/superpowers/specs/2026-06-03-edison-agent-contract-design.md`) explicitly does NOT
+surface cost until this is confirmed populated.
+
+**Pros:** Unlocks a `cost` field in the JSON contract. Lets agents budget/warn on spend.
+
+**Cons:** May require an extra API call per task (latency/quota). Field semantics undocumented.
+
+**Context:** Found during the `/plan-eng-review` of the agent-contract spec. Both fields
+present in `model_dump()` output but null. Possibly populated only after billing settles,
+or only for certain job types (LITERATURE vs PRECEDENT vs ANALYSIS).
+
+**Depends on:** Nothing. Best done alongside the Phase 1 contract spike (we're already
+poking the API there).
+
+**Where to start:** Poll a few completed tasks of different `job_name` types and inspect
+`total_cost`/`total_queries`; check edison-client for a usage/billing endpoint.
+
 ## data_analysis.py answer extraction + proper data upload
 
 **What:** Two bugs in `skills/edison-analysis/scripts/data_analysis.py`. (1) The script reads `response.answer`, but ANALYSIS tasks nest the real answer at `environment_frame["state"]["state"]["answer"]` — result is that successful runs look empty or mis-rendered. (2) Inline data is stitched into the query string, which is the wrong mechanism; the Edison SDK exposes `astore_file_content()` for data uploads, which avoids the 20k-char truncation and lets the agent reference data as a proper artifact.
