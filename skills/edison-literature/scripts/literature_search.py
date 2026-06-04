@@ -17,7 +17,6 @@ Usage:
 # ///
 
 import argparse
-import os
 import sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -28,7 +27,7 @@ from edison_retry import (
     DEFAULT_MAX_STEPS, DEFAULT_MAX_RETRIES,
 )
 from edison_contract import (
-    submit, poll, to_json, submitted_json, emit_and_exit,
+    submit, poll, to_json, submitted_json, error_json, emit_and_exit,
     EXPECTED_SECONDS, MAX_SECONDS,
 )
 from pathlib import Path
@@ -133,7 +132,12 @@ def run_submit(client, query, continued_from=None, max_steps=DEFAULT_MAX_STEPS) 
 
 def run_poll(client, task_id) -> dict:
     """Poll a submitted task; return the contract JSON for its current status."""
-    resp = poll(client, task_id)
+    try:
+        resp = poll(client, task_id)
+    except Exception as e:
+        return error_json(f"poll failed: {e}", skill=SKILL, task_id=task_id)
+    if resp is None:
+        return error_json("task not found", skill=SKILL, task_id=task_id)
     return to_json(resp, skill=SKILL,
                    expected_seconds=EXPECTED_SECONDS[SKILL],
                    max_seconds=MAX_SECONDS[SKILL])

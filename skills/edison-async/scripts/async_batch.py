@@ -23,7 +23,6 @@ Usage:
 import argparse
 import asyncio
 import json
-import os
 import sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

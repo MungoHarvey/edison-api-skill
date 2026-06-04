@@ -1,0 +1,11 @@
+# Normalize line endings: store LF in the repo, check out native locally.
+# Prevents CRLF churn when the repo is edited on Windows and Mac/Linux.
+* text=auto
+
+# Shell scripts must stay LF even on Windows checkouts (they run under bash/uv).
+*.sh text eol=lf
+
+# Treat lockfiles/binaries as-is.
+*.lock text eol=lf
+*.png binary
+*.pdf binary

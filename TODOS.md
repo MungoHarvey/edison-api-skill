@@ -20,6 +20,32 @@ via the `sys.path.insert(... / "_common")` sibling-import pattern (same as `edis
 
 **Where to start:** `uv` docs on `[tool.uv.sources]` with path dependencies in PEP 723 scripts.
 
+## Add GitHub Actions CI (pairs with Dependabot)
+
+**What:** Add `.github/workflows/test.yml` running `uv run --group dev pytest tests/` on push + PR (Linux runner, Python 3.11).
+
+**Why:** Dependabot already opens dependency-bump PRs but can't tell if a bump breaks us. CI auto-runs the 103-test suite against every bump — so a future `edison-client` release that changes `create_task`/`get_task`/status strings (the behavior the agent contract is built on) goes red on the Dependabot PR instead of failing in production. Also proves cross-platform: tests are authored on Windows but would run on Linux.
+
+**Pros:** Automatic regression net on dependency bumps; branch protection (require green before merge); free at this scale. The canonical command is already green + SDK-free, so the workflow is ~15 lines.
+
+**Cons:** None material. Needs `uv` set up in the runner (astral-sh/setup-uv action).
+
+**Depends on:** Nothing. The suite already passes via `uv run --group dev pytest tests/`.
+
+**Where to start:** `astral-sh/setup-uv@v3` + a single `run: uv run --group dev pytest tests/` step.
+
+## gitignore .advanced-plans/state/
+
+**What:** Add `.advanced-plans/state/` to `.gitignore`.
+
+**Why:** `loop-complete.json` is ephemeral ralph runtime state (overwritten each loop). The phase plan / loops / index are worth keeping; the state bus is not.
+
+**Pros:** Stops transient build state polluting commit history.
+
+**Cons:** `/next-loop` resume-detection reads `state/` — keep it locally, just untracked.
+
+**Depends on:** Nothing.
+
 ## truncation_prefix: report actual final budget not initial budget
 
 **What:** `truncation_prefix(attempts, final_budget)` is called with `args.max_steps` (the *initial* budget) in all 5 callers (`literature_search.py`, `precedent_search.py`, `chemistry_task.py`, `data_analysis.py`, `async_batch.py`). After escalation, the true final budget could be 150, 225, or 300 — but the warning says "final budget: 100 steps."
