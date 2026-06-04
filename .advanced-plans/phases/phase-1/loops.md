@@ -94,11 +94,12 @@ task_name: "Shared env_loader (resolves .env DRY TODO)"
 wave: 1
 max_iterations: 3
 on_max_iterations: escalate
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "env_loader.py created (find_env_file + load_env). 3 find_env_file tests pass; full suite 92 green, 90% cov."
   failed: ""
-  needed: ""
+  needed: "Wiring loops call env_loader.load_env(__file__) to replace the inline .env walk-up. Import: sys.path.insert(0, parents[2]/'_common'); from env_loader import load_env."
 
 todos:
   - id: "loop-003-1"

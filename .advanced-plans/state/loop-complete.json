@@ -1,15 +1,15 @@
 {
-  "loop_name": "ralph-loop-002",
+  "loop_name": "ralph-loop-003",
   "loop_file": ".advanced-plans/phases/phase-1/loops.md",
   "status": "completed",
-  "todos_count": 5,
-  "todos_done": 5,
+  "todos_count": 2,
+  "todos_done": 2,
   "todos_failed": 0,
   "executed_by": "main-session (inline)",
-  "tests": "89 passed; edison_contract 100% cov; total 98.67%",
+  "tests": "92 passed; total cov 90.4%",
   "handoff": {
-    "done": "edison_contract.py: Status enum, classify, to_json/submitted_json/error_json (curated 13-field), submit/poll/emit_and_exit, EXPECTED/MAX seeds; conftest fakes extended. 89 tests pass.",
+    "done": "env_loader.py (find_env_file + load_env); 3 tests pass; suite 92 green.",
     "failed": "",
-    "needed": "Wiring loops import from edison_contract. Need env_loader (003). Run tests scoped: pytest tests/."
+    "needed": "Wiring loops call env_loader.load_env(__file__) to replace inline .env block."
   }
 }
