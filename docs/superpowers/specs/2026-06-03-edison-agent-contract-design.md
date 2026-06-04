@@ -223,12 +223,13 @@ under `~/.gstack/projects/<slug>/`.
 
 - **Cost.** The benchmark spends real minutes-long credits. Mitigated: tiny fixed query set,
   `--no-retry`, n=1–2.
-- **In-flight status string unverified.** The whole `running` mapping assumes a non-terminal
-  string we have not yet seen. Mitigated: Phase 1 spike closes it before P3 ships; fallback
-  rule "non-terminal → running" is safe.
-- **Mid-flight poll rejection.** If `aget_task` rejects a still-running id (only verified on a
-  completed task), the agent must submit-then-poll-after rather than poll-while-running. Low
-  risk; the contract works either way.
+- ~~In-flight status string unverified~~ — closed by Loop 001 (see RESOLVED note below).
+- **In-flight poll — RESOLVED (Loop 001, 2026-06-04):** `get_task(running_id)` does NOT
+  raise. In-flight statuses observed: `queued` then `in progress` (terminal: `success`).
+  `create_task(TaskRequest)` returns a `str` task_id; `get_task(id)` returns the response.
+  So `submit()` = `create_task(TaskRequest)->str`, `poll()` = `get_task(id)`. The
+  `running`/exit-3 path is confirmed; classify's non-terminal-to-running rule covers both
+  in-flight strings without enumeration.
 - **Default mode flip.** Defaulting to async `--submit` changes behaviour for any existing
   human caller. Mitigated: `--wait` restores it; documented in CLAUDE.md; no external callers
   yet.

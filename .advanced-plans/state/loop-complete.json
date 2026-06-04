@@ -1,0 +1,14 @@
+{
+  "loop_name": "ralph-loop-001",
+  "loop_file": ".advanced-plans/phases/phase-1/loops.md",
+  "status": "completed",
+  "todos_count": 3,
+  "todos_done": 3,
+  "todos_failed": 0,
+  "executed_by": "main-session (agent:NA, live API, ~1 credit)",
+  "handoff": {
+    "done": "Spike verified: get_task(running_id) does NOT raise; in-flight statuses 'queued' then 'in progress' (terminal 'success'); create_task(TaskRequest) -> str task_id; get_task(id) -> response. Recorded in spec Risks section.",
+    "failed": "",
+    "needed": "Loop 002: submit()=create_task(TaskRequest)->str; poll()=get_task(id); classify maps queued/in progress->running, success->done/no_answer, failed/error->error. running/exit-3 path GO."
+  }
+}

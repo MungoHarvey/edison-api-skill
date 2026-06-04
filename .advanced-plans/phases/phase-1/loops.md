@@ -14,11 +14,12 @@ task_name: "API spike — verify in-flight poll + sync task API"
 wave: 1
 max_iterations: 2
 on_max_iterations: checkpoint
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "Verified: get_task(running_id) does NOT raise; in-flight statuses are 'queued' then 'in progress' (terminal 'success'); create_task(TaskRequest) returns a str task_id; get_task(id) returns the response. Recorded in spec Risks section."
   failed: ""
-  needed: ""
+  needed: "Loop 002 contract core: submit() = client.create_task(TaskRequest) -> str; poll() = client.get_task(id); classify maps queued/in progress -> running (non-terminal rule), success -> done/no_answer, failed/error -> error. running/exit-3 path is GO."
 
 todos:
   - id: "loop-001-1"
@@ -26,21 +27,21 @@ todos:
     skill: "NA"
     agent: "NA"
     outcome: "Probe prints the in-flight status string at least twice before completion (or the exception aget_task raises on a running task)"
-    status: pending
+    status: completed
     priority: high
   - id: "loop-001-2"
     content: "Confirm sync EdisonClient.create_task and get_task exist and their return shapes (task_id str; response object)"
     skill: "NA"
     agent: "NA"
     outcome: "hasattr check prints create_task=True get_task=True; one get_task(completed_id) returns a response with .status"
-    status: pending
+    status: completed
     priority: high
   - id: "loop-001-3"
     content: "Record findings in the spec and this loop's handoff: exact in-flight status string + whether aget_task raises on a running task (go/no-go for the running/exit-3 path)"
     skill: "NA"
     agent: "NA"
     outcome: "Spec 'Spike Results' section updated; handoff.done states the in-flight string and the running-path decision"
-    status: pending
+    status: completed
     priority: high
 
 prompt: |
