@@ -65,6 +65,35 @@ uv run skills/edison-precedent/scripts/precedent_search.py \
 
 ---
 
+## Agent Contract
+
+Built for agent consumption. Precedent is NOT a fast binary check — it runs a deep
+multi-paper search (minutes). An agent should use the async path, not block.
+
+**Call model**
+- `--submit --query "..."` → returns `{task_id, status:"submitted", expected_seconds, max_seconds}` JSON in ~1.5s, exits 0. Tell the user "running, expect ~13 min" and move on.
+- `--poll TASK_ID` → returns the JSON contract for the task's current status; exit code encodes status.
+- Default (`--query "..."` or `--batch`, no flag) → blocks until done, prints Markdown (unchanged). Add `--json` for structured output; `--verbose` for raw fields.
+
+**Status + exit codes** (branch on the JSON `status` field; exit code is secondary — a `$?` of 2/3/4 is semantic, not a failure)
+
+| status | meaning | exit |
+|---|---|---|
+| `submitted` | task created, `task_id` returned | 0 |
+| `running` | poll: still working (`queued` / `in progress`) | 3 |
+| `done` | completed with answer | 0 |
+| `no_answer` | completed, no clear precedent found | 2 |
+| `truncated` | hit step limit | 4 |
+| `error` | auth / network / hard failure | 1 |
+
+**Measured response times** (`benchmark_latency.py`, n=1, high variance)
+- submit: ~1.5s
+- completion: ~580s (~10 min) at `max_steps=60`, ~790s (~13 min) at `max_steps=100`; **expected ~800s / max ~1200s at the default `max_steps=100`**.
+
+**JSON schema:** `{schema_version, skill, status, query, task_id, answer, formatted_answer, has_successful_answer, elapsed_seconds, expected_seconds, max_seconds, job_name, error}`. Citations are inline in `formatted_answer`.
+
+---
+
 ## Output Format
 
 ```

@@ -1,6 +1,10 @@
 # TODOS
 
-## DRY: extract shared .env preamble
+## ✅ RESOLVED (2026-06-04, Loop 003) — DRY: extract shared .env preamble
+
+Resolved by `skills/_common/env_loader.py` (`load_env(__file__)`), now used by
+literature / precedent / async_batch. The PEP 723 `[tool.uv.sources]` blocker was avoided
+via the `sys.path.insert(... / "_common")` sibling-import pattern (same as `edison_retry`).
 
 **What:** Extract the 12-line `.env` walk-up preamble (EDISON_ENV_FILE check → .env.edison → .env → .git stop) into a shared helper `skills/common/env_loader.py`, imported as a local `uv` path dependency in each script's PEP 723 block.
 

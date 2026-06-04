@@ -2,7 +2,7 @@
 
 | Phase | Name | Status | Plan | Loops | Source spec |
 |-------|------|--------|------|-------|-------------|
-| 1 | Edison Agent Contract (async submit/poll + structured output) | DRAFT | [phase-1/plan.md](phases/phase-1/plan.md) | 8 | `docs/superpowers/specs/2026-06-03-edison-agent-contract-design.md` |
+| 1 | Edison Agent Contract (async submit/poll + structured output) | COMPLETE | [phase-1/plan.md](phases/phase-1/plan.md) | 8/8 | `docs/superpowers/specs/2026-06-03-edison-agent-contract-design.md` |
 
 ## Phase 1 — Ralph Loops
 Loop file: [phase-1/loops.md](phases/phase-1/loops.md)

@@ -589,9 +589,10 @@ task_name: "Agent-contract docs"
 wave: 5
 max_iterations: 2
 on_max_iterations: checkpoint
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "Agent Contract block added to both SKILL.md (call model, status/exit table, measured times, JSON schema). CLAUDE.md updated (exit codes 0/1/2/3/4, async --submit/--poll usage, .venv fast-path, _common import pattern). .env DRY TODO marked resolved. Phase 1 complete."
   failed: ""
   needed: ""
 
