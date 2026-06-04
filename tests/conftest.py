@@ -14,6 +14,7 @@ class FakeResponse:
         body: str | None = None,
         task_id: str = "fake-task-123",
         has_successful_answer: bool = True,
+        job_name: str = "job-test",
     ):
         self.answer = body if body is not None else answer
         self.formatted_answer = body if body is not None else None
@@ -22,6 +23,8 @@ class FakeResponse:
         self.task_id = task_id
         self.id = task_id
         self.has_successful_answer = has_successful_answer if not truncated else False
+        self.job_name = job_name
+        self.query = "fake query"
 
 
 def _truncated_via_status() -> FakeResponse:
@@ -57,6 +60,15 @@ class FakeEdisonClient:
 
     def run_tasks_until_done(self, task, verbose: bool = False):
         self.calls.append(task)
+        if not self._queue:
+            raise RuntimeError("FakeEdisonClient: no more responses in queue")
+        return self._queue.pop(0)
+
+    def create_task(self, task) -> str:
+        self.calls.append(task)
+        return "sync-task-1"
+
+    def get_task(self, task_id: str):
         if not self._queue:
             raise RuntimeError("FakeEdisonClient: no more responses in queue")
         return self._queue.pop(0)

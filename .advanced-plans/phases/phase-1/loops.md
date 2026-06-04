@@ -163,11 +163,12 @@ task_name: "Contract core — status, classify, JSON, submit/poll"
 wave: 2
 max_iterations: 3
 on_max_iterations: escalate
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "edison_contract.py built (Status enum, classify verified vs spike, to_json/submitted_json/error_json curated 13-field schema, submit/poll/emit_and_exit, EXPECTED/MAX seed constants). conftest fakes extended (job_name, create_task, get_task). 89 tests pass; edison_contract 100% cov, total 98.67%."
   failed: ""
-  needed: ""
+  needed: "Wiring loops import from edison_contract: submit/poll/to_json/submitted_json/emit_and_exit + EXPECTED_SECONDS/MAX_SECONDS. Still need env_loader (003) for the .env swap. Run tests scoped: 'pytest tests/'."
 
 todos:
   - id: "loop-002-1"
