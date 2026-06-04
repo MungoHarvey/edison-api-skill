@@ -16,7 +16,6 @@ Usage:
 # ///
 
 import argparse
-import os
 import sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -26,29 +25,18 @@ from edison_retry import (
     add_retry_args, load_api_key, submit_with_retry, truncation_prefix,
     DEFAULT_MAX_STEPS,
 )
+from edison_contract import (
+    submit, poll, to_json, submitted_json, error_json, emit_and_exit,
+    EXPECTED_SECONDS, MAX_SECONDS,
+)
+import json
+import re
 from pathlib import Path
 from datetime import datetime
 
-# ── Environment setup ─────────────────────────────────────────────────────────
-try:
-    from dotenv import load_dotenv
-    _env_file = os.environ.get("EDISON_ENV_FILE")
-    if _env_file:
-        load_dotenv(_env_file)
-    else:
-        root = Path(__file__).resolve().parent
-        for _ in range(8):
-            if (root / ".env.edison").exists():
-                load_dotenv(root / ".env.edison")
-                break
-            if (root / ".env").exists():
-                load_dotenv(root / ".env")
-                break
-            if (root / ".git").is_dir():
-                break
-            root = root.parent
-except ImportError:
-    pass
+# ── Environment setup (shared loader) ─────────────────────────────────────────
+from env_loader import load_env
+load_env(__file__)
 
 try:
     from edison_client import EdisonClient, JobNames
@@ -110,7 +98,7 @@ def render_result(result: dict, index: int = 1) -> str:
         "",
         f"**Result:** {success_label}",
         "",
-        result["formatted_answer"] or result["answer"],
+        dedupe_verdict(result["formatted_answer"] or result["answer"]),
         "",
         f"*Task ID: `{result['task_id']}`*",
         "",
@@ -120,12 +108,55 @@ def render_result(result: dict, index: int = 1) -> str:
     return "\n".join(lines)
 
 
+SKILL = "precedent"
+
+
+def run_submit(client, query, continued_from=None, max_steps=DEFAULT_MAX_STEPS) -> dict:
+    """Submit async; return the {task_id, status:submitted, expected/max} contract object."""
+    def _build(budget):
+        rt = {"max_steps": budget}
+        if continued_from:
+            rt["continued_job_id"] = continued_from
+        return TaskRequest(name=JobNames.PRECEDENT, query=query, runtime_config=rt)
+    task_id = submit(client, _build(max_steps))
+    return submitted_json(task_id, skill=SKILL,
+                          expected_seconds=EXPECTED_SECONDS[SKILL],
+                          max_seconds=MAX_SECONDS[SKILL])
+
+
+def run_poll(client, task_id) -> dict:
+    """Poll a submitted task; return the contract JSON for its current status."""
+    try:
+        resp = poll(client, task_id)
+    except Exception as e:
+        return error_json(f"poll failed: {e}", skill=SKILL, task_id=task_id)
+    if resp is None:
+        return error_json("task not found", skill=SKILL, task_id=task_id)
+    return to_json(resp, skill=SKILL,
+                   expected_seconds=EXPECTED_SECONDS[SKILL],
+                   max_seconds=MAX_SECONDS[SKILL])
+
+
+def dedupe_verdict(text: str) -> str:
+    """The precedent agent emits 'Yes. ## Answer\\n\\nYes. ...'. Drop the leading
+    verdict prefix so the heading + body remain with a single verdict. No-op otherwise."""
+    return re.sub(r"^(Yes|No)\.\s+(?=##\s*Answer\b)", "", text, count=1)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Edison Precedent Search")
-    group = parser.add_mutually_exclusive_group(required=True)
+    group = parser.add_mutually_exclusive_group(required=False)
     group.add_argument("--query", help="Single precedent question")
     group.add_argument("--batch", metavar="FILE", help="Text file with one question per line")
 
+    parser.add_argument("--submit", action="store_true",
+                        help="Submit async; print {task_id, status:submitted} JSON and exit")
+    parser.add_argument("--poll", metavar="TASK_ID",
+                        help="Poll a submitted task; print JSON and exit by status (0/2/3/4)")
+    parser.add_argument("--json", action="store_true",
+                        help="Emit JSON (per-result list) instead of Markdown")
+    parser.add_argument("--verbose", action="store_true",
+                        help="Verbose mode (parity with literature; includes raw fields in --json)")
     parser.add_argument("--continued-from", metavar="TASK_ID",
                         help="Chain this query as a follow-up (single-query mode only)")
     parser.add_argument("--output", metavar="PATH",
@@ -136,6 +167,16 @@ def main():
     max_retries = 0 if args.no_retry else args.max_retries
     api_key = load_api_key()
     client = EdisonClient(api_key=api_key)
+
+    # ── Agent contract: async dispatch (blocking remains the default) ──────────
+    if args.poll:
+        emit_and_exit(run_poll(client, args.poll))
+    if args.submit:
+        if not args.query:
+            parser.error("--submit requires --query")
+        emit_and_exit(run_submit(client, args.query, args.continued_from, args.max_steps))
+    if not args.query and not args.batch:
+        parser.error("one of --query, --batch, or --poll is required")
 
     # ── Collect queries ───────────────────────────────────────────────────────
     if args.query:
@@ -162,6 +203,11 @@ def main():
             max_steps=args.max_steps, max_retries=max_retries,
         )
         results.append(result)
+
+    if args.json:
+        print(json.dumps(results, default=str))
+        sys.exit(2 if any(r.get("was_truncated") or r.get("has_successful_answer") is False
+                          for r in results) else 0)
 
     # ── Render output ─────────────────────────────────────────────────────────
     header = [

@@ -94,6 +94,35 @@ uv run skills/edison-literature/scripts/literature_search.py \
 
 ---
 
+## Agent Contract
+
+Built for agent consumption. An agent should use the async path — do NOT block a tool
+call for minutes.
+
+**Call model**
+- `--submit --query "..."` → returns `{task_id, status:"submitted", expected_seconds, max_seconds}` JSON in ~1.5s, exits 0. Tell the user "running, expect ~8 min" and move on.
+- `--poll TASK_ID` → returns the JSON contract for the task's current status; exit code encodes status.
+- Default (`--query "..."`, no flag) → blocks until done, prints Markdown (unchanged). Add `--json` for the structured object.
+
+**Status + exit codes** (branch on the JSON `status` field; exit code is secondary — a `$?` of 2/3/4 is semantic, not a failure)
+
+| status | meaning | exit |
+|---|---|---|
+| `submitted` | task created, `task_id` returned | 0 |
+| `running` | poll: still working (`queued` / `in progress`) | 3 |
+| `done` | completed with answer | 0 |
+| `no_answer` | completed, no answer found | 2 |
+| `truncated` | hit step limit | 4 |
+| `error` | auth / network / hard failure | 1 |
+
+**Measured response times** (`benchmark_latency.py`, n=1, high variance)
+- submit: ~1.5s
+- completion: ~430s (~7 min) at `max_steps=60`; **expected ~500s / max ~1000s at the default `max_steps=100`**. Scales with `max_steps`.
+
+**JSON schema:** `{schema_version, skill, status, query, task_id, answer, formatted_answer, has_successful_answer, elapsed_seconds, expected_seconds, max_seconds, job_name, error}`. Citations are inline in `formatted_answer` (no structured citations field).
+
+---
+
 ## Output Format
 
 ```

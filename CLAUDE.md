@@ -42,7 +42,9 @@ All scripts follow the same conventions:
 - **PEP 723 inline metadata**: Each script declares `edison-client` and `python-dotenv` as dependencies, so `uv run` works without a pre-built venv
 - **`.env` loading**: Walk up from script location (up to 8 levels) to find `.env` via `python-dotenv`
 - **Output**: Results to stdout or `--output <path>`; task IDs and logs to stderr
-- **Exit codes**: `0` = success, `1` = hard failure, `2` = no successful answer / missing API key / truncated after retries exhausted
+- **Exit codes**: blocking mode → `0` success, `1` hard failure, `2` no answer / missing API key / truncated-after-retries. **Agent contract (`--submit`/`--poll`)** → `0` submitted/done, `1` error, `2` no_answer, `3` running (poll again), `4` truncated. Agents branch on the JSON `status` field; exit code is secondary.
+- **Agent contract**: `literature_search.py` / `precedent_search.py` / `async_batch.py` accept `--submit` (returns `{task_id,status:"submitted",expected_seconds,max_seconds}` JSON, ~1.5s), `--poll TASK_ID` (returns status JSON), and `--json`. Blocking (no flag) is unchanged. Contract + status enum live in `skills/_common/edison_contract.py`; shared `.env` loading in `skills/_common/env_loader.py` (both imported via the `sys.path.insert(... / "_common")` sibling pattern).
+- **Fast path**: a prebuilt `.venv` cuts per-call startup from ~15s (`uv run`) to ~6s. Call `.venv/Scripts/python.exe skills/.../script.py` directly. The scripts are plain Python; the PEP 723 header is just a comment to a normal interpreter.
 - **Task chaining**: Task ID printed to stderr; pass to next call with `--continued-from <task_id>`
 - **`--ping` flag**: `check_environment.py --ping` is read via `sys.argv`, not argparse (won't appear in `--help`)
 - **Retry on truncation**: All scripts support `--max-steps N` (default 100), `--max-retries N` (default 3), `--no-retry`; on truncation the budget escalates 1.5× per attempt (capped at 300 steps)
@@ -77,9 +79,15 @@ uv run skills/edison-setup/scripts/check_environment.py --ping
 ## Running Skills
 
 ```bash
-# Literature search
+# Literature search (blocking, human-facing)
 uv run skills/edison-literature/scripts/literature_search.py \
     --query "Your scientific question" --output results/answer.md
+
+# Agent contract: submit (returns task_id JSON in ~1.5s), then poll later
+uv run skills/edison-literature/scripts/literature_search.py --submit --query "..."
+#   -> {"task_id": "...", "status": "submitted", "expected_seconds": 500, "max_seconds": 1000}
+uv run skills/edison-literature/scripts/literature_search.py --poll <task_id>
+#   -> {"status": "running", ...} exit 3  (poll again)  |  {"status": "done", "answer": ...} exit 0
 
 # With custom retry settings (useful for complex queries that hit step limits)
 uv run skills/edison-literature/scripts/literature_search.py \

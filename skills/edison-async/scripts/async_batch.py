@@ -23,7 +23,6 @@ Usage:
 import argparse
 import asyncio
 import json
-import os
 import sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -33,30 +32,14 @@ from edison_retry import (
     add_retry_args, load_api_key, submit_with_retry_async, truncation_prefix,
     DEFAULT_MAX_STEPS, DEFAULT_MAX_RETRIES,
 )
+from edison_contract import to_json, error_json
 import time
 from pathlib import Path
 from datetime import datetime
 
-# ── Environment setup ─────────────────────────────────────────────────────────
-try:
-    from dotenv import load_dotenv
-    _env_file = os.environ.get("EDISON_ENV_FILE")
-    if _env_file:
-        load_dotenv(_env_file)
-    else:
-        root = Path(__file__).resolve().parent
-        for _ in range(8):
-            if (root / ".env.edison").exists():
-                load_dotenv(root / ".env.edison")
-                break
-            if (root / ".env").exists():
-                load_dotenv(root / ".env")
-                break
-            if (root / ".git").is_dir():
-                break
-            root = root.parent
-except ImportError:
-    pass
+# ── Environment setup (shared loader) ─────────────────────────────────────────
+from env_loader import load_env
+load_env(__file__)
 
 try:
     from edison_client import EdisonClient, JobNames
@@ -244,6 +227,24 @@ def render_results(results: list[dict], submitted_at: str) -> str:
     return "\n".join(header) + "\n" + "\n".join(sections)
 
 
+def results_to_json(results: list[dict]) -> list[dict]:
+    """Map batch result dicts through the shared contract. Uses the batch-level
+    task_id (the per-row id), falling back to the response's id."""
+    out = []
+    for r in results:
+        q = r.get("query") if isinstance(r.get("query"), dict) else {}
+        skill = str(q.get("name", "")).split(".")[-1].lower() or "unknown"
+        resp = r.get("response")
+        if resp is None:
+            payload = error_json(f"no response (status={r.get('status')})",
+                                 skill=skill, task_id=r.get("task_id"))
+        else:
+            payload = to_json(resp, skill=skill)
+            payload["task_id"] = r.get("task_id", payload["task_id"])
+        out.append(payload)
+    return out
+
+
 async def async_main(args, api_key: str, max_retries: int):
     client = EdisonClient(api_key=api_key)
     submitted_at = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -284,6 +285,10 @@ async def async_main(args, api_key: str, max_retries: int):
         ])
 
     # ── Output ────────────────────────────────────────────────────────────────
+    if getattr(args, "json", False):
+        print(json.dumps(results_to_json(results)))
+        return
+
     output_text = render_results(results, submitted_at)
 
     if args.output:
@@ -309,6 +314,8 @@ def main():
                         help="Where to save task IDs when using --submit-only")
     parser.add_argument("--output", metavar="PATH",
                         help="Save Markdown results to this path")
+    parser.add_argument("--json", action="store_true",
+                        help="Emit per-task contract JSON instead of Markdown")
     add_retry_args(parser)
     args = parser.parse_args()
 

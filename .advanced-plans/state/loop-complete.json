@@ -1,0 +1,16 @@
+{
+  "loop_name": "ralph-loop-007",
+  "loop_file": ".advanced-plans/phases/phase-1/loops.md",
+  "status": "completed",
+  "todos_count": 3,
+  "todos_done": 3,
+  "todos_failed": 0,
+  "executed_by": "main-session (live API, credits)",
+  "tests": "101 passed; total cov 92.66%",
+  "measured": {"literature_complete_s": 431.5, "precedent_complete_s": 579.1, "submit_s": "~1.5", "max_steps": 60},
+  "handoff": {
+    "done": "Benchmark run; constants updated (literature 500/1000, precedent 800/1200); results/skill_latency.* written; 101 tests pass.",
+    "failed": "",
+    "needed": "Loop 008 docs: measured times into SKILL.md Agent Contract + CLAUDE.md exit codes/usage/venv note."
+  }
+}

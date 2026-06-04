@@ -36,7 +36,7 @@ sys.modules.setdefault("dotenv", types.ModuleType("dotenv"))
 _script_dir = pathlib.Path(__file__).resolve().parents[1] / "skills" / "edison-async" / "scripts"
 sys.path.insert(0, str(_script_dir))
 
-from async_batch import load_queries, render_results, JOB_NAME_MAP  # noqa: E402
+from async_batch import load_queries, render_results, JOB_NAME_MAP, results_to_json  # noqa: E402
 
 
 # ── load_queries ──────────────────────────────────────────────────────────────
@@ -70,6 +70,27 @@ def test_load_queries_missing_name(tmp_path):
     with pytest.raises(SystemExit) as exc:
         load_queries(f)
     assert exc.value.code == 1
+
+
+# ── results_to_json (contract output) ─────────────────────────────────────────
+
+def test_results_to_json_uses_contract():
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from conftest import FakeResponse
+    results = [{"task_id": "t1", "query": {"name": "PRECEDENT", "query": "q"},
+                "response": FakeResponse(status="success", answer="A"), "status": "success"}]
+    payloads = results_to_json(results)
+    assert payloads[0]["status"] == "done"
+    assert payloads[0]["task_id"] == "t1"
+    assert payloads[0]["skill"] == "precedent"
+
+
+def test_results_to_json_handles_missing_response():
+    results = [{"task_id": "t2", "query": {"name": "LITERATURE", "query": "q"},
+                "response": None, "status": "timeout"}]
+    payloads = results_to_json(results)
+    assert payloads[0]["status"] == "error"
+    assert payloads[0]["task_id"] == "t2"
 
 
 def test_load_queries_unknown_job(tmp_path):
