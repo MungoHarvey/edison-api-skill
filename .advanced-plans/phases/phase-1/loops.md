@@ -260,11 +260,12 @@ task_name: "Wire literature_search.py (async + json, blocking default)"
 wave: 3
 max_iterations: 3
 on_max_iterations: escalate
+status: completed
 
 handoff_summary:
-  done: ""
+  done: "literature_search.py wired: --submit/--poll/--json; blocking default preserved; .env block swapped for env_loader.load_env; edison_contract imports; run_submit/run_poll helpers. 95 tests pass (3 new)."
   failed: ""
-  needed: ""
+  needed: "Loop 005 (precedent) mirrors this with SKILL='precedent' + dedupe_verdict + --verbose. Loop 006 (async_batch) adds results_to_json + --json."
 
 todos:
   - id: "loop-004-1"

@@ -27,29 +27,16 @@ from edison_retry import (
     add_retry_args, load_api_key, submit_with_retry, truncation_prefix,
     DEFAULT_MAX_STEPS, DEFAULT_MAX_RETRIES,
 )
+from edison_contract import (
+    submit, poll, to_json, submitted_json, emit_and_exit,
+    EXPECTED_SECONDS, MAX_SECONDS,
+)
 from pathlib import Path
 from datetime import datetime
 
-# ── Environment setup ─────────────────────────────────────────────────────────
-try:
-    from dotenv import load_dotenv
-    _env_file = os.environ.get("EDISON_ENV_FILE")
-    if _env_file:
-        load_dotenv(_env_file)
-    else:
-        root = Path(__file__).resolve().parent
-        for _ in range(8):
-            if (root / ".env.edison").exists():
-                load_dotenv(root / ".env.edison")
-                break
-            if (root / ".env").exists():
-                load_dotenv(root / ".env")
-                break
-            if (root / ".git").is_dir():
-                break
-            root = root.parent
-except ImportError:
-    pass
+# ── Environment setup (shared loader) ─────────────────────────────────────────
+from env_loader import load_env
+load_env(__file__)
 
 try:
     from edison_client import EdisonClient, JobNames
@@ -132,9 +119,35 @@ def format_output(response, verbose: bool) -> str:
     return "\n".join(lines)
 
 
+SKILL = "literature"
+
+
+def run_submit(client, query, continued_from=None, max_steps=DEFAULT_MAX_STEPS) -> dict:
+    """Submit async; return the {task_id, status:submitted, expected/max} contract object."""
+    task = build_task(query, False, continued_from, high=False, max_steps=max_steps)
+    task_id = submit(client, task)
+    return submitted_json(task_id, skill=SKILL,
+                          expected_seconds=EXPECTED_SECONDS[SKILL],
+                          max_seconds=MAX_SECONDS[SKILL])
+
+
+def run_poll(client, task_id) -> dict:
+    """Poll a submitted task; return the contract JSON for its current status."""
+    resp = poll(client, task_id)
+    return to_json(resp, skill=SKILL,
+                   expected_seconds=EXPECTED_SECONDS[SKILL],
+                   max_seconds=MAX_SECONDS[SKILL])
+
+
 def main():
     parser = argparse.ArgumentParser(description="Edison Literature Search")
-    parser.add_argument("--query", required=True, help="Scientific question to search")
+    parser.add_argument("--query", help="Scientific question to search")
+    parser.add_argument("--submit", action="store_true",
+                        help="Submit async; print {task_id, status:submitted} JSON and exit")
+    parser.add_argument("--poll", metavar="TASK_ID",
+                        help="Poll a submitted task; print JSON and exit by status (0/2/3/4)")
+    parser.add_argument("--json", action="store_true",
+                        help="Emit the JSON contract instead of Markdown")
     parser.add_argument("--verbose", action="store_true",
                         help="Return full agent state and environment frame")
     parser.add_argument("--continued-from", metavar="TASK_ID",
@@ -151,6 +164,14 @@ def main():
 
     api_key = load_api_key()
     client = EdisonClient(api_key=api_key)
+
+    # ── Agent contract: async dispatch (blocking remains the default) ──────────
+    if args.poll:
+        emit_and_exit(run_poll(client, args.poll))
+    if not args.query:
+        parser.error("--query is required unless using --poll")
+    if args.submit:
+        emit_and_exit(run_submit(client, args.query, args.continued_from, args.max_steps))
 
     print(f"Submitting literature query: {args.query!r}", file=sys.stderr)
     wait_msg = (
@@ -171,6 +192,11 @@ def main():
     # Print task ID for future chaining
     task_id = getattr(response, "task_id", getattr(response, "id", None))
     print(f"\n=== TASK ID (save for follow-ups) ===\n{task_id}\n", file=sys.stderr)
+
+    if args.json:
+        emit_and_exit(to_json(response, skill=SKILL,
+                              expected_seconds=EXPECTED_SECONDS[SKILL],
+                              max_seconds=MAX_SECONDS[SKILL]))
 
     # Render output
     output_text = format_output(response, args.verbose)
